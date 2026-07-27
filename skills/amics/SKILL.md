@@ -14,39 +14,21 @@ of approved **bounds**: a maximum hourly price and a maximum runtime.
 
 ## Setup
 
-Install a signed, pinned Amics CLI release yourself before asking an agent to
-use this skill. The published release contains a versioned archive and
-`SHA256SUMS`; macOS releases are also Developer ID signed and notarized. Run
-this prerequisite manually, not through the agent, and verify the checksum
-before placing the executable on `PATH`:
+Check whether the Amics CLI is available:
 
-```bash
-VERSION=0.2.3
-TARGET=darwin-arm64 # choose the target for your OS and architecture
-BASE=https://downloads.amics.ai/cli/v$VERSION
-ARCHIVE=amics-$VERSION-$TARGET.tar.gz
-curl -fsSLo "$ARCHIVE" "$BASE/$ARCHIVE"
-curl -fsSLo SHA256SUMS "$BASE/SHA256SUMS"
-expected=$(awk -v name="$ARCHIVE" '$2 == name { print $1 }' SHA256SUMS)
-printf '%s  %s\n' "$expected" "$ARCHIVE" | shasum -a 256 -c -
-tar -xzf "$ARCHIVE"
-mkdir -p "$HOME/.local/bin"
-install -m 755 amics "$HOME/.local/bin/amics"
-rm -f "$ARCHIVE" SHA256SUMS amics
-amics login              # --no-browser on a headless machine
+```sh
+command -v amics >/dev/null 2>&1
 ```
 
-`amics login` stores a key at `~/.config/amics/credentials.json` (mode 0600).
-Non-interactive contexts such as CI authenticate with `AMICS_API_KEY` instead.
+If it is missing, stop and ask the user to run:
 
-Install or update this skill independently through the open skills.sh workflow:
-
-```bash
-npx skills add amics-ai/skills --skill amics --global
+```sh
+curl -fsSL https://downloads.amics.ai/cli/install.sh | sh
 ```
 
-Amics CLI 0.3.0 and later also bundle their matching skill version for offline
-installation with `amics skill install`.
+Do not install it on their behalf. After the user confirms installation, check
+again. If a later command reports that authentication is required, ask the user
+to run `amics login`.
 
 The CLI is the interface. There is no Amics MCP server; do not configure one. A
 future MCP adapter must preserve this workflow's approval, idempotency, and
