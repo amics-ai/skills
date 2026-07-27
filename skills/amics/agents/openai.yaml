@@ -1,0 +1,10 @@
+interface:
+  display_name: "Amics"
+  short_description: "Run local projects on remote GPUs"
+  icon_small: "./assets/amics-mark.svg"
+  icon_large: "./assets/amics-mark.svg"
+  brand_color: "#005AE9"
+  default_prompt: "Use $amics to choose bounded GPU compute and run this local project remotely."
+
+policy:
+  allow_implicit_invocation: true
