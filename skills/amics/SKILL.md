@@ -34,14 +34,19 @@ mkdir -p "$HOME/.local/bin"
 install -m 755 amics "$HOME/.local/bin/amics"
 rm -f "$ARCHIVE" SHA256SUMS amics
 amics login              # --no-browser on a headless machine
-amics skill install      # install or update this skill for detected agents
 ```
 
 `amics login` stores a key at `~/.config/amics/credentials.json` (mode 0600).
 Non-interactive contexts such as CI authenticate with `AMICS_API_KEY` instead.
 
-`amics skill install` keeps one canonical global copy and links detected local
-agents to it using the open Agent Skills layout.
+Install or update this skill independently through the open skills.sh workflow:
+
+```bash
+npx skills add amics-ai/skills --skill amics --global
+```
+
+Amics CLI 0.3.0 and later also bundle their matching skill version for offline
+installation with `amics skill install`.
 
 The CLI is the interface. There is no Amics MCP server; do not configure one. A
 future MCP adapter must preserve this workflow's approval, idempotency, and
