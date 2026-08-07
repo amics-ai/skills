@@ -29,7 +29,12 @@ copy.
 
 ## `amics gpu recommend`
 
-Read-only. Always prints one JSON object; it has no output-mode flags.
+Read-only. Always prints one JSON object; it has no output-mode flags. Success
+returns the recommendation. Failure returns an error object on stdout. When an
+explicit family is unavailable and another family satisfies the remaining
+constraints, the error includes that live recommendation as `alternative`.
+Present it to the user or re-run with `--gpu auto`; never acquire the alternative
+without the normal price and runtime approval.
 
 ```bash
 amics gpu recommend \

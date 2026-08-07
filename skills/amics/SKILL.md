@@ -49,7 +49,9 @@ lifecycle rules.
 
    Report the returned `gpu_family`, `location`, and
    `estimated_hourly_price_microusd` (divide by 1,000,000 for USD/hour). A
-   recommendation is not approval.
+   recommendation is not approval. If an explicit family is unavailable, the
+   error may contain an `alternative`; report it and quote that alternative,
+   but never treat it as approval to acquire different hardware.
 
 3. **Get the bounds approved.** Ask for an explicit maximum hourly price and
    maximum runtime, plus a warm-lease duration when the work is iterative. This
