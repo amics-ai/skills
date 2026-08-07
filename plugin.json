@@ -1,0 +1,18 @@
+{
+  "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
+  "name": "amics",
+  "version": "1.0.0",
+  "description": "Run local projects on bounded remote GPU compute with the Amics CLI.",
+  "author": {
+    "name": "Amics",
+    "url": "https://amics.ai"
+  },
+  "homepage": "https://docs.amics.ai/agents/",
+  "repository": "https://github.com/amics-ai/skills",
+  "keywords": [
+    "agents",
+    "compute",
+    "gpu",
+    "machine-learning"
+  ]
+}

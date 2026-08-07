@@ -1,0 +1,37 @@
+{
+  "name": "amics",
+  "version": "1.0.0",
+  "description": "Run local projects on bounded remote GPU compute with the Amics CLI.",
+  "author": {
+    "name": "Amics",
+    "url": "https://amics.ai"
+  },
+  "homepage": "https://docs.amics.ai/agents/",
+  "repository": "https://github.com/amics-ai/skills",
+  "keywords": [
+    "agents",
+    "compute",
+    "gpu",
+    "machine-learning"
+  ],
+  "skills": "./skills/",
+  "interface": {
+    "displayName": "Amics",
+    "shortDescription": "Run local projects on remote GPUs",
+    "longDescription": "Choose bounded GPU compute, run one local-project command remotely, and follow its durable result with the Amics CLI.",
+    "developerName": "Amics",
+    "category": "Developer Tools",
+    "capabilities": [
+      "Interactive",
+      "Write"
+    ],
+    "websiteURL": "https://amics.ai",
+    "defaultPrompt": [
+      "Recommend a GPU for this project without acquiring compute.",
+      "Run this project on bounded remote GPU compute."
+    ],
+    "brandColor": "#005AE9",
+    "composerIcon": "./skills/amics/assets/amics-mark.svg",
+    "logo": "./skills/amics/assets/amics-mark.svg"
+  }
+}
