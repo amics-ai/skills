@@ -17,6 +17,9 @@ covering the whole loop. A warm lease bills for its full duration whether or not
 command is running, so an 8-hour lease at $1.50/hour is a $12 commitment —
 present it that way.
 
+Run `amics gpu options --min-vram 24 --max-runtime 10m` and choose an exact
+family for the experiment before requesting approval.
+
 ## Prime the lease and capture the compute ID
 
 Use one stable `--project` so the first run establishes the intended warm
@@ -25,7 +28,7 @@ machine. It yields the resource IDs:
 ```bash
 amics run \
   --project autoresearch \
-  --gpu auto --min-vram 24 \
+  --gpu 'CHOSEN GPU FAMILY' --min-vram 24 \
   --max-hourly-price 1.50 --max-runtime 10m \
   --keep-warm 8h --yes --json \
   -- sh -lc 'mkdir -p "$AMICS_CACHE_DIR/autoresearch" && test -w "$AMICS_CACHE_DIR/autoresearch"' \
@@ -71,6 +74,5 @@ amics compute stop COMPUTE_ID
 ```
 
 That deletes the machine's project directory and cache. Anything the loop must
-keep has to be either pulled into `run.log` locally or written to a durable
-workspace attached with `--workspace` — see
-[workspaces.md](workspaces.md).
+keep must be emitted by the command and captured locally, for example in
+`run.log`; remote files are not copied back automatically.

@@ -27,41 +27,39 @@ caller can keep the process arguments private.
 group or other permission bits or loading fails, so `chmod 600` it after any
 copy.
 
-## `amics gpu recommend`
+## `amics gpu options`
 
-Read-only. Always prints one JSON object; it has no output-mode flags. Success
-returns the recommendation. Failure returns an error object on stdout. When an
-explicit family is unavailable and another family satisfies the remaining
-constraints, the error includes that live recommendation as `alternative`.
-Present it to the user or re-run with `--gpu auto`; never acquire the alternative
-without the normal price and runtime approval.
+Read-only. Prints a JSON array of independent live options; it has no output-mode
+flags. Each option is one exact GPU family, count, memory, and location with its
+price, live capacity depth, observation time, and expiry. The platform does not
+rank unlike families. The agent chooses using the workload's requirements and
+explains the tradeoff before asking for approval.
 
 ```bash
-amics gpu recommend \
-  --gpu auto --gpus 1 --min-vram 24 \
-  --preference balanced --max-runtime 30m --max-hourly-price 1.50
+amics gpu options \
+  --gpus 1 --min-vram 24 \
+  --max-runtime 30m --max-hourly-price 1.50
 ```
 
 | Flag | Default | Rule |
 |---|---|---|
-| `--gpu FAMILY` | `auto` | `auto` means no family constraint |
+| `--gpu FAMILY` | unset | filter to one exact family |
 | `--gpus N` | `1` | integer ≥ 1; GPUs on **one** machine — execution is single-node, so multi-node distributed training is out of scope |
 | `--min-vram GB` | `0` | integer ≥ 0 |
 | `--location LOC` | unset | exactly `europe` or `united_states` |
-| `--preference P` | `balanced` | exactly `balanced`, `cost`, or `speed` |
 | `--max-hourly-price USD` | unset | decimal > 0 |
 | `--max-runtime DURATION` | **`3600`** | — |
 
 ## `amics run`
 
-Accepts every `gpu recommend` flag above, plus:
+Accepts the GPU constraint flags above, but acquisition requires an explicit
+`--gpu FAMILY`, plus:
 
 | Flag | Default | Rule |
 |---|---|---|
 | `--project ID` | derived from the git remote, else the path | `^[A-Za-z0-9][A-Za-z0-9._-]{0,95}$` |
 | `--source PATH` | `.` | snapshot root; `~` is expanded |
 | `--compute ID` | unset | use compute the user already owns |
-| `--workspace ID` | unset | attach a durable workspace; may combine with `--compute` |
 | `--max-runtime DURATION` | `3600` | **must be ≥ 60 seconds** |
 | `--keep-warm DURATION` | `0` | rejected together with `--compute` |
 | `--env NAME` | none | repeatable, name only; fails if unset locally |
@@ -85,8 +83,8 @@ When `--compute` is absent:
 So a CI invocation needs all three of `--yes`, `--max-hourly-price`, and
 `--max-runtime`. With `--compute ID`, none of the three is required and
 `--keep-warm` is rejected. `--max-hourly-price` covers the selected compute plus
-its provider-attached runtime disk plus any attached workspace's storage rate; if
-the recommendation exceeds it, the CLI errors before acquiring anything. An
+its provider-attached runtime disk; if the selected capacity exceeds it, the CLI
+errors before acquiring anything. An
 interactive prompt accepts only `y` or `yes`.
 
 ### Output modes
@@ -136,8 +134,7 @@ amics compute stop COMPUTE_ID
 ```
 
 Prints only `{"id":…,"status":…}`. Retries a transient state-change conflict up
-to five times. After compute stops, its default project directory and cache are
-deleted; any attached durable workspace survives and keeps billing.
+to five times. After compute stops, its project directory and cache are deleted.
 
 ## Exit codes
 
@@ -188,11 +185,11 @@ in the selected Git paths is a fatal error unless `.amicsignore` excludes it;
 outside Git, any symbolic link is fatal before ignore rules are applied.
 
 Repeatedly snapshotting a large dataset is the wrong shape for this tool. Keep
-data in a durable workspace or external storage and let the snapshot carry code.
+data in external storage and let the snapshot carry code.
 
 ## Remote environment
 
 `$AMICS_WORKSPACE`, `$AMICS_CACHE_DIR`, `$UV_CACHE_DIR`, `$HOME/.cache`, and the
 `uv` cache map into the machine's project directory. They survive only while that
-compute stays warm, unless a durable workspace is attached. `--env NAME` values
+compute stays warm. `--env NAME` values
 are sealed server-side: run records return environment *names* only.

@@ -1,6 +1,6 @@
 ---
 name: amics
-description: Run a local project on remote GPU compute with Amics — quote live capacity, get approved spend bounds, execute one literal command, follow or reconnect to durable output, cancel, and release. Use when the user wants remote GPU execution for a training or batch script, mentions amics, needs an experiment loop on leased compute, or needs durable workspace storage.
+description: Run a local project on remote GPU compute with Amics — quote live capacity, get approved spend bounds, execute one literal command, follow or reconnect to durable output, cancel, and release. Use when the user wants remote GPU execution for a training or batch script, mentions amics, or needs an experiment loop on leased compute.
 ---
 
 # Amics: bounded remote GPU execution
@@ -36,22 +36,22 @@ lifecycle rules.
 
 ## Workflow
 
-1. **Shape the workload.** Settle the exact argv, GPU count, minimum VRAM, and a
-   realistic runtime. Prefer `--gpu auto` and name a family only when the
-   workload requires one.
+1. **Shape the workload.** Settle the exact argv, GPU count, minimum VRAM,
+   architecture or feature requirements, and a realistic runtime.
 
-2. **Quote it.** `amics gpu recommend` reads live capacity, mutates nothing, and
-   spends nothing:
+2. **Inspect options.** `amics gpu options` reads live capacity, mutates nothing,
+   and spends nothing:
 
    ```bash
-   amics gpu recommend --gpu auto --min-vram 24 --max-runtime 30m
+   amics gpu options --min-vram 24 --max-runtime 30m
    ```
 
-   Report the returned `gpu_family`, `location`, and
-   `estimated_hourly_price_microusd` (divide by 1,000,000 for USD/hour). A
-   recommendation is not approval. If an explicit family is unavailable, the
-   error may contain an `alternative`; report it and quote that alternative,
-   but never treat it as approval to acquire different hardware.
+   The result is a list, not a ranking. Compare exact families using the
+   workload's real requirements, then explain the choice. Do not call GPUs
+   equivalent from VRAM or price alone; architecture, precision support,
+   bandwidth, and workload behavior may differ. Report `gpu_family`,
+   `gpu_memory_gb`, `location`, `hourly_price_microusd`, `live_capacity_depth`,
+   and `valid_until` for the relevant options.
 
 3. **Get the bounds approved.** Ask for an explicit maximum hourly price and
    maximum runtime, plus a warm-lease duration when the work is iterative. This
@@ -59,12 +59,12 @@ lifecycle rules.
    ceiling, or a standing project policy already fixes both. A request to see
    what is available carries no approval to acquire.
 
-4. **Run with the bounds.** `--yes` is the **receipt** for approval that already
+4. **Run the chosen family with the bounds.** `--yes` is the **receipt** for approval that already
    happened; it never manufactures approval.
 
    ```bash
    amics run \
-     --gpu auto --min-vram 24 \
+     --gpu 'CHOSEN GPU FAMILY' --min-vram 24 \
      --max-hourly-price 1.50 --max-runtime 30m \
      --yes \
      -- uv run train.py
@@ -119,8 +119,6 @@ lifecycle rules.
   flag, default, validation rule, output mode, exit code, run state, and
   snapshot limit. Read this before writing any `amics` invocation not copied
   verbatim from above.
-- [references/workspaces.md](references/workspaces.md) — durable storage that
-  outlives compute. Read when data must survive the run.
 - [references/iteration-loop.md](references/iteration-loop.md) — many
   experiments over one warm lease. Read before the second run against the same
   project.
