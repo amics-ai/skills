@@ -37,7 +37,10 @@ lifecycle rules.
 ## Workflow
 
 1. **Shape the workload.** Settle the exact argv, GPU count, minimum VRAM,
-   architecture or feature requirements, and a realistic runtime.
+   architecture or feature requirements, and a realistic runtime. For Python
+   dependencies, prefer a checked-in `pyproject.toml` plus `uv run`; for a
+   one-run dependency use `uv run --with PACKAGE`. A package installed only
+   into the remote source copy will not be present in the next snapshot.
 
 2. **Inspect options.** `amics gpu options` reads live capacity, mutates nothing,
    and spends nothing:
