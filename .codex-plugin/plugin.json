@@ -1,6 +1,6 @@
 {
   "name": "amics",
-  "version": "1.0.0",
+  "version": "2.0.0",
   "description": "Run local projects on bounded remote GPU compute with the Amics CLI.",
   "author": {
     "name": "Amics",
