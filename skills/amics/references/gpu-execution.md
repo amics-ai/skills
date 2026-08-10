@@ -50,6 +50,9 @@ amics gpu options \
 | `--max-hourly-price USD` | unset | decimal > 0 |
 | `--max-runtime DURATION` | **`3600`** | — |
 
+Leave `--location` unset to use capacity anywhere. Option results use `other`
+for capacity outside the two explicit coarse location constraints.
+
 ## `amics run`
 
 Accepts the GPU constraint flags above, but acquisition requires an explicit
