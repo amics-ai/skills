@@ -1,13 +1,14 @@
 # GPU execution reference
 
-Every default, enum, and validation rule below is enforced by the CLI. Prices are
+Use this reference for execution syntax and edge cases. The installed CLI's
+`--help` output is authoritative for its complete option set. Prices are
 USD/hour. Durations accept a bare integer (seconds) or a `s`, `m`, `h`, `d`
 suffix.
 
 ## Global options
 
-These must appear **before** the command word (`amics --timeout 60 run …`, never
-`amics run --timeout 60`).
+These may appear before the command or among its options, but never after the
+literal `--` separator used by `amics run` or `amics serve`.
 
 | Flag | Default |
 |---|---|
@@ -21,7 +22,7 @@ caller can keep the process arguments private.
 
 ## `amics login`
 
-`amics login [--no-browser]`. `--no-browser` must be the next token. Writes
+`amics login [--no-browser]`. Writes
 `$AMICS_CREDENTIALS_FILE`, else `$XDG_CONFIG_HOME/amics/credentials.json`, else
 `~/.config/amics/credentials.json`. The file must stay a regular file with no
 group or other permission bits or loading fails, so `chmod 600` it after any
@@ -29,10 +30,11 @@ copy.
 
 ## `amics gpu options`
 
-Read-only. Prints a JSON array of independent live options; it has no output-mode
-flags. Each option is one exact GPU family, count, memory, and location with its
-price, live capacity depth, observation time, and expiry. The platform does not
-rank unlike families. The agent chooses using the workload's requirements and
+Read-only. Prints a table of independent options by default; pass `--json` for a
+JSON array or `--available` to omit options that are not currently launchable.
+Each option is one exact GPU family, count, memory, and location with its price,
+live capacity depth, observation time, and expiry. The platform does not rank
+unlike families. The agent chooses using the workload's requirements and
 explains the tradeoff before asking for approval.
 
 ```bash
@@ -43,15 +45,25 @@ amics gpu options \
 
 | Flag | Default | Rule |
 |---|---|---|
+| `--available` | off | show only options launchable from live capacity or quota signals |
+| `--json` | off | emit structured JSON instead of a table |
 | `--gpu FAMILY` | unset | filter to one exact family |
 | `--gpus N` | `1` | integer ≥ 1; GPUs on **one** machine — execution is single-node, so multi-node distributed training is out of scope |
 | `--min-vram GB` | `0` | integer ≥ 0 |
 | `--location LOC` | unset | exactly `europe` or `united_states` |
+| `--host CLASS` | `datacenter` | exactly `datacenter` or `any` |
 | `--max-hourly-price USD` | unset | decimal > 0 |
 | `--max-runtime DURATION` | **`3600`** | — |
 
 Leave `--location` unset to use capacity anywhere. Option results use `other`
 for capacity outside the two explicit coarse location constraints.
+`--host any` permits both datacenter and verified community-operated capacity;
+use it only when the source and forwarded environment values are appropriate
+for hosts with weaker physical and operational security.
+
+The returned `gpu_family` is a display label. Remove spaces before passing it
+to `amics run --gpu` (`RTX 3090` becomes `RTX3090`). The run API accepts only
+letters, numbers, `.`, `_`, and `-` in this identifier.
 
 ## `amics run`
 
@@ -130,6 +142,29 @@ amics runs cancel RUN_ID [--generation N] [--stop-compute]
   cancels the command only; `--stop-compute` also stops the machine, so use it
   only with explicit intent.
 
+## `amics serve`
+
+Starts a bounded HTTP service using the same snapshot, GPU, price, host, and
+approval rules as an auto-acquired run.
+
+```bash
+amics serve --gpu FAMILY --max-hourly-price USD --ttl DURATION \
+  [--port PORT] [--health-path PATH] [--env NAME] --yes -- COMMAND [ARG...]
+```
+
+`--ttl` is required and must be at least 60 seconds. `--port` defaults to
+`8000`; `--health-path` defaults to `/health`. Supplied compute, warm leases,
+and structured output modes are not supported. The printed URL accepts the
+same Amics API key and forwards requests without exposing that key to the app.
+
+```bash
+amics services get SERVICE_ID
+amics services stop SERVICE_ID
+```
+
+Wait for `service.status: ready` before sending traffic. The TTL stops the
+service and releases its compute; `services stop` does so early.
+
 ## `amics compute stop`
 
 ```bash
@@ -183,9 +218,15 @@ Always excluded: any path under `.aws`, `.docker`, `.git`, `.gnupg`, `.kube`, or
 `.env.template`), `.envrc`, `.netrc`, `.npmrc`, `.pypirc`, `credentials`,
 `credentials.json`, `auth.json`, and SSH private keys.
 
-Hard limits: 50,000 files, 2 GB per file, 3.5 GB total. A symbolic link anywhere
-in the selected Git paths is a fatal error unless `.amicsignore` excludes it;
-outside Git, any symbolic link is fatal before ignore rules are applied.
+The service accepts at most 25,000 files and 1 GiB of total uncompressed snapshot
+content. The CLI also rejects an individual file above 2 GB, more than 50,000
+files, or more than 3.5 GB before upload; the stricter service limit is the
+effective boundary. A symbolic link anywhere in the selected Git paths is a
+fatal error unless `.amicsignore` excludes it; outside Git, any symbolic link is
+fatal before ignore rules are applied.
+
+Commands and warm leases may each be at most 24 hours. A run retains at most
+64 MiB of output.
 
 Repeatedly snapshotting a large dataset is the wrong shape for this tool. Keep
 data in external storage and let the snapshot carry code.

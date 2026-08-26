@@ -1,16 +1,17 @@
 ---
 name: amics
-description: Run a local project on remote GPU compute with Amics — quote live capacity, get approved spend bounds, execute one literal command, follow or reconnect to durable output, cancel, and release. Use when the user wants remote GPU execution for a training or batch script, mentions amics, or needs an experiment loop on leased compute.
+description: Run and manage bounded remote GPU workloads with Amics. Use for remote training, batch commands, LLM or HTTP serving, live GPU options, reconnection, cancellation, release, and warm-lease iteration.
 ---
 
 # Amics: bounded remote GPU execution
 
 Amics runs **one literal command** on a remote GPU, against a one-way
-**snapshot** of the local project. The agent, the repository, git credentials,
-and model credentials stay local.
+**snapshot** of the local project. The agent and its saved login stay local.
+The selected snapshot and environment values named with `--env` go remote.
 
-Every acquisition spends real money. The gate before any acquisition is a pair
-of approved **bounds**: a maximum hourly price and a maximum runtime.
+Every acquisition spends real money. The gate before acquisition is an approved
+**envelope**: maximum hourly price, command runtime, host class, and a warm
+reuse window when applicable.
 
 ## Setup
 
@@ -37,16 +38,28 @@ lifecycle rules.
 ## Workflow
 
 1. **Shape the workload.** Settle the exact argv, GPU count, minimum VRAM,
-   architecture or feature requirements, and a realistic runtime. For Python
+   architecture or feature requirements, host class, and a realistic runtime.
+   Use datacenter hosts by default. Use `--host any` only with explicit approval
+   for source and environment values to run on verified community-operated hosts.
+   For Python
    dependencies, prefer a checked-in `pyproject.toml` plus `uv run`; for a
    one-run dependency use `uv run --with PACKAGE`. A package installed only
    into the remote source copy will not be present in the next snapshot.
+   For one-run PyTorch dependencies, do not use `uv run --with`: it does not
+   select wheels for the remote driver. For tools, use `uv tool run
+   --torch-backend auto --from PACKAGE COMMAND`; for scripts, check in a shell
+   script that runs `uv venv`, `uv pip install --torch-backend auto PACKAGE`,
+   then `exec .venv/bin/python SCRIPT`.
+   Classify the work as iterative before acquiring compute. Debugging, smoke
+   testing, compatibility checks, tuning, and benchmarking are iterative when
+   the result may lead to another snapshot or command. Read the iteration-loop
+   reference before the first run, not after the first machine has stopped.
 
 2. **Inspect options.** `amics gpu options` reads live capacity, mutates nothing,
    and spends nothing:
 
    ```bash
-   amics gpu options --min-vram 24 --max-runtime 30m
+   amics gpu options --min-vram 24 --max-runtime 30m --json
    ```
 
    The result is a list, not a ranking. Compare exact families using the
@@ -55,19 +68,26 @@ lifecycle rules.
    bandwidth, and workload behavior may differ. Report `gpu_family`,
    `gpu_memory_gb`, `location`, `hourly_price_microusd`, `live_capacity_depth`,
    and `valid_until` for the relevant options.
+   Pass `--host any` here and on `amics run` when that broader host class was approved.
 
-3. **Get the bounds approved.** Ask for an explicit maximum hourly price and
-   maximum runtime, plus a warm-lease duration when the work is iterative. This
-   step is done once the user has named both a price ceiling and a runtime
-   ceiling, or a standing project policy already fixes both. A request to see
-   what is available carries no approval to acquire.
+   Catalog `gpu_family` values are display labels. Before acquisition, remove
+   spaces to form the `--gpu` identifier (`RTX 3090` becomes `RTX3090`; `RTX PRO
+   6000 Blackwell` becomes `RTXPRO6000Blackwell`). Do this before the first
+   `amics run`; do not submit the display label and retry after validation.
 
-4. **Run the chosen family with the bounds.** `--yes` is the **receipt** for approval that already
+3. **Get the envelope approved.** Ask for an explicit maximum hourly price,
+   maximum runtime, and host class, plus a warm-lease duration when the work is
+   iterative. This step is done only when the user or a standing project policy
+   fixes every applicable field. State the maximum exposure: hourly ceiling
+   multiplied by command runtime plus warm duration. A request to see what is
+   available carries no approval to acquire.
+
+4. **Run within the envelope.** `--yes` is the **receipt** for approval that already
    happened; it never manufactures approval.
 
    ```bash
    amics run \
-     --gpu 'CHOSEN GPU FAMILY' --min-vram 24 \
+     --gpu CHOSEN_GPU_IDENTIFIER --min-vram 24 \
      --max-hourly-price 1.50 --max-runtime 30m \
      --yes \
      -- uv run train.py
@@ -76,6 +96,9 @@ lifecycle rules.
    Invoke this from the project directory — the source root defaults to `.`.
    Everything after `--` is passed literally; reach for `-- sh -lc '...'` only
    when pipes, redirects, or shell expansion are genuinely intended.
+   For iterative work, put the approved `--keep-warm` on the first real run,
+   retain its `compute_id`, and pass `--compute COMPUTE_ID` on retries. Never
+   reacquire while that approved lease remains usable.
 
 5. **Read the outcome.** Default output streams the remote process's raw
    stdout/stderr and exits with the remote exit code. Interpret the CLI's exit
@@ -99,6 +122,21 @@ lifecycle rules.
    second machine and may execute the command twice. Reattach with
    `amics runs logs RUN_ID --follow` and inspect with `amics runs get RUN_ID`.
 
+For an HTTP or LLM server, use `amics serve` instead of `amics run`. Get the
+same price and host approval, require an explicit TTL, and make the command bind
+its application port (default `8000`):
+
+```bash
+amics serve --gpu CHOSEN_GPU_IDENTIFIER \
+  --max-hourly-price 1.50 --ttl 8h --yes -- \
+  uv tool run --torch-backend auto --from vllm vllm serve Qwen/Qwen3-8B --port 8000
+```
+
+The command prints an authenticated base URL. Poll `amics services get
+SERVICE_ID` until `service.status` is `ready`; use `amics services stop
+SERVICE_ID` for early release. Requests use the local Amics API key, which is
+removed before forwarding to the application.
+
 ## Invariants
 
 - **Never replay an `unknown` run automatically.** Its command may already have
@@ -107,6 +145,9 @@ lifecycle rules.
 - **Forward secrets only by name.** `--env HF_TOKEN` sends the local value
   without recording it. Never place a credential in argv, and never add agent,
   git, SSH, or cloud credentials to the source.
+- **Datacenter hosts are the default.** `--host any` also permits verified
+  community-operated machines. Warn that they may have weaker physical and
+  operational security; never infer this opt-in from price or availability.
 - **The snapshot is one-way and immutable for a run.** Remote changes never
   return to the local tree and are never the next run's input. Amics is not a
   local CUDA device, an SSH session, or a mounted filesystem.
@@ -118,10 +159,9 @@ lifecycle rules.
 
 ## References
 
-- [references/gpu-execution.md](references/gpu-execution.md) — every command,
-  flag, default, validation rule, output mode, exit code, run state, and
-  snapshot limit. Read this before writing any `amics` invocation not copied
-  verbatim from above.
+- [references/gpu-execution.md](references/gpu-execution.md) — execution flags,
+  output recovery, run states, snapshot behavior, and limits. Read the relevant
+  section when a request needs flags or recovery behavior not covered above.
 - [references/iteration-loop.md](references/iteration-loop.md) — many
-  experiments over one warm lease. Read before the second run against the same
-  project.
+  experiments over one warm lease. Read before the first acquisition whenever
+  a changed snapshot or command may need a retry.

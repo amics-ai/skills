@@ -5,30 +5,40 @@ instead of acquiring a fresh one per attempt. Acquisition and dependency
 installation dominate a short run's cost, so a lease that spans the whole
 experiment window is both faster and cheaper.
 
+Treat debugging, smoke testing, dependency or model compatibility checks,
+tuning, and benchmarking as repeated experiments when their result may lead to
+a changed snapshot or command. Decide this before the first acquisition;
+without `--keep-warm`, the first machine correctly stops when its command ends.
+
 The loop stays local: `train.py`, the git history, the decision about what to
 change next, and the accumulated logs never leave the machine you are on. Only
 the snapshot and one literal command go remote.
 
 ## Get the loop window approved
 
-Before the first run, get all of these approved as a single decision: the maximum
-hourly price, the per-command `--max-runtime`, and the `--keep-warm` window
-covering the whole loop. A warm lease bills for its full duration whether or not a
-command is running, so an 8-hour lease at $1.50/hour is a $12 commitment —
-present it that way.
+Before the first run, get all of these approved as one envelope: maximum hourly
+price, per-command `--max-runtime`, host class, and the `--keep-warm` window
+covering the whole loop. Maximum exposure is the hourly ceiling multiplied by
+the command runtime plus warm window. A 10-minute command followed by an 8-hour
+warm window at $1.50/hour is therefore up to $12.25, whether or not another
+command uses the idle lease. Present it that way.
 
 Run `amics gpu options --min-vram 24 --max-runtime 10m` and choose an exact
 family for the experiment before requesting approval.
+If the lease uses `--host any`, carry that flag through every run that sends a
+new source snapshot or environment value to the lease.
 
 ## Prime the lease and capture the compute ID
 
 Use one stable `--project` so the first run establishes the intended warm
-machine. It yields the resource IDs:
+machine. For a small debug loop, make this the first real command, then read its
+`compute_id` with `amics runs get RUN_ID`. A dedicated prime is useful only when
+a longer loop needs local lease state:
 
 ```bash
 amics run \
   --project autoresearch \
-  --gpu 'CHOSEN GPU FAMILY' --min-vram 24 \
+  --gpu CHOSEN_GPU_IDENTIFIER --min-vram 24 \
   --max-hourly-price 1.50 --max-runtime 10m \
   --keep-warm 8h --yes --json \
   -- sh -lc 'mkdir -p "$AMICS_CACHE_DIR/autoresearch" && test -w "$AMICS_CACHE_DIR/autoresearch"' \
