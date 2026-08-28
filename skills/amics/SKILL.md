@@ -39,8 +39,9 @@ lifecycle rules.
 
 1. **Shape the workload.** Settle the exact argv, GPU count, minimum VRAM,
    architecture or feature requirements, host class, and a realistic runtime.
-   Use datacenter hosts by default. Use `--host any` only with explicit approval
-   for source and environment values to run on verified community-operated hosts.
+   The default host class is `any`, which includes datacenter and verified
+   community-operated hosts. Use `--host datacenter` when the user requests it
+   or the source or environment values require datacenter-only handling.
    For Python
    dependencies, prefer a checked-in `pyproject.toml` plus `uv run`; for a
    one-run dependency use `uv run --with PACKAGE`. A package installed only
@@ -68,7 +69,8 @@ lifecycle rules.
    bandwidth, and workload behavior may differ. Report `gpu_family`,
    `gpu_memory_gb`, `location`, `hourly_price_microusd`, `live_capacity_depth`,
    and `valid_until` for the relevant options.
-   Pass `--host any` here and on `amics run` when that broader host class was approved.
+   When datacenter-only handling is required, pass `--host datacenter` here and
+   on `amics run` so discovery and acquisition use the same constraint.
 
    Catalog `gpu_family` values are display labels. Before acquisition, remove
    spaces to form the `--gpu` identifier (`RTX 3090` becomes `RTX3090`; `RTX PRO
@@ -143,11 +145,13 @@ removed before forwarding to the application.
   executed. Read `amics runs get RUN_ID` and the retained output, then ask the
   user whether any non-idempotent side effect makes a fresh run unsafe.
 - **Forward secrets only by name.** `--env HF_TOKEN` sends the local value
-  without recording it. Never place a credential in argv, and never add agent,
-  git, SSH, or cloud credentials to the source.
-- **Datacenter hosts are the default.** `--host any` also permits verified
-  community-operated machines. Warn that they may have weaker physical and
-  operational security; never infer this opt-in from price or availability.
+  without recording it. It does not hide the value from the remote host. Never
+  place a credential in argv, and never add agent, git, SSH, or cloud credentials
+  to the source.
+- **All verified hosts are the default.** This includes community-operated
+  machines, which may have weaker physical and operational security. Use
+  `--host datacenter` for sensitive source or secrets, or when the user asks for
+  datacenter-only capacity.
 - **The snapshot is one-way and immutable for a run.** Remote changes never
   return to the local tree and are never the next run's input. Amics is not a
   local CUDA device, an SSH session, or a mounted filesystem.

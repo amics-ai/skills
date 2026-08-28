@@ -25,8 +25,8 @@ command uses the idle lease. Present it that way.
 
 Run `amics gpu options --min-vram 24 --max-runtime 10m` and choose an exact
 family for the experiment before requesting approval.
-If the lease uses `--host any`, carry that flag through every run that sends a
-new source snapshot or environment value to the lease.
+If the lease uses `--host datacenter`, carry that flag through every run that
+sends a new source snapshot or environment value to the lease.
 
 ## Prime the lease and capture the compute ID
 
