@@ -37,6 +37,11 @@ live capacity depth, observation time, and expiry. The platform does not rank
 unlike families. The agent chooses using the workload's requirements and
 explains the tradeoff before asking for approval.
 
+An option is a current observation, not a reservation or provider offer ID.
+After submission, every initial launch and Spot recovery queries fresh physical
+capacity while preserving the run's exact GPU family, count, minimum VRAM,
+location, host class, and price ceiling.
+
 ```bash
 amics gpu options \
   --gpus 1 --min-vram 24 \
@@ -95,6 +100,11 @@ When `--compute` is absent:
 - No TTY and no `--yes` → `non-interactive acquisition requires --yes`.
 - `--yes` (or no TTY) without `--max-hourly-price` → error.
 - `--yes` (or no TTY) without `--max-runtime` → error.
+
+The accepted constraints form one immutable acquisition policy for that run
+generation. Do not resubmit or change families when a physical Spot offer
+vanishes; reconnect to the existing run so managed recovery can continue with
+fresh compatible capacity.
 
 So a CI invocation needs all three of `--yes`, `--max-hourly-price`, and
 `--max-runtime`. With `--compute ID`, none of the three is required and

@@ -69,6 +69,10 @@ lifecycle rules.
    bandwidth, and workload behavior may differ. Report `gpu_family`,
    `gpu_memory_gb`, `location`, `hourly_price_microusd`, `live_capacity_depth`,
    and `valid_until` for the relevant options.
+   Treat these results as observations, not reservations. Acquisition and Spot
+   recovery resolve fresh machines against the approved GPU family, count,
+   minimum VRAM, location, host class, and price ceiling. They may select a
+   different machine or backing provider, but never a different GPU family.
    When datacenter-only handling is required, pass `--host datacenter` here and
    on `amics run` so discovery and acquisition use the same constraint.
 
@@ -152,6 +156,9 @@ removed before forwarding to the application.
   machines, which may have weaker physical and operational security. Use
   `--host datacenter` for sensitive source or secrets, or when the user asks for
   datacenter-only capacity.
+- **Capacity is refreshed without changing the approved shape.** Do not pin or
+  infer a physical offer from `gpu options`, and do not widen the GPU family,
+  location, host class, or price ceiling after a failed acquisition.
 - **The snapshot is one-way and immutable for a run.** Remote changes never
   return to the local tree and are never the next run's input. Amics is not a
   local CUDA device, an SSH session, or a mounted filesystem.
