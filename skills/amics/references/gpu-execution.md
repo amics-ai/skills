@@ -117,7 +117,7 @@ interactive prompt accepts only `y` or `yes`.
 
 | | stage messages | process bytes | terminal result |
 |---|---|---|---|
-| default | stderr, `amics: …` | raw, to stdout/stderr | stderr summary line |
+| default | stderr, `amics: …`, plus redacted runtime setup logs | raw, to stdout/stderr | stderr summary line |
 | `--quiet` | suppressed | raw, to stdout/stderr | suppressed |
 | `--json` | suppressed | **discarded** | one JSON run object on stdout |
 | `--jsonl` | `{"type":"stage",…}` | `{"type":"output",…}` with `payload_base64` | `{"type":"run","run":{…}}` |
@@ -147,6 +147,8 @@ amics runs cancel RUN_ID [--generation N] [--stop-compute]
 - `runs logs` **without** `--follow` fetches a single 500-frame page and ignores
   the next cursor, so long runs are silently truncated. Use `--follow` to reach
   the end, or page manually by passing the last frame's `cursor` back in.
+- Human-readable `--follow` also prints redacted runtime setup logs while the
+  run is starting. `--jsonl` remains command-output frames only.
 - Cursors are opaque and scoped to one run generation. Never construct or parse
   one; a cursor from an earlier generation is rejected.
 - `runs cancel` defaults `--generation` to the run's current generation. It
