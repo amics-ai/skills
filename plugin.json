@@ -1,7 +1,7 @@
 {
   "$schema": "https://agent-plugins.org/schemas/1.0.0/plugin.schema.json",
   "name": "amics",
-  "version": "2.2.0",
+  "version": "2.2.1",
   "description": "Run local projects on bounded remote GPU compute with the Amics CLI.",
   "author": {
     "name": "Amics",

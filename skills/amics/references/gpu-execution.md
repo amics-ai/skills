@@ -55,6 +55,7 @@ amics gpu options \
 | `--gpu FAMILY` | unset | filter to one exact family |
 | `--gpus N` | `1` | integer ≥ 1; GPUs on **one** machine — execution is single-node, so multi-node distributed training is out of scope |
 | `--min-vram GB` | `0` | integer ≥ 0 |
+| `--storage GB` | `50` | integer 1–10,000; attached disk per machine, included in the hourly price ceiling |
 | `--location LOC` | unset | exactly `europe` or `united_states` |
 | `--host CLASS` | `any` | exactly `datacenter` or `any` |
 | `--max-hourly-price USD` | unset | decimal > 0 |
@@ -66,6 +67,9 @@ The default `any` host class permits both datacenter and verified
 community-operated capacity. Community hosts may have weaker physical and
 operational security. Use `--host datacenter` for sensitive source or forwarded
 environment values, and apply the same host constraint to discovery and execution.
+Use the same `--storage` size for discovery and execution. Include model weights,
+dependencies, temporary downloads, and outputs; existing compute must already
+have enough disk and is not resized.
 
 The returned `gpu_family` is a display label. Remove spaces before passing it
 to `amics run --gpu` (`RTX 3090` becomes `RTX3090`). The run API accepts only

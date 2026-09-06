@@ -38,7 +38,12 @@ lifecycle rules.
 ## Workflow
 
 1. **Shape the workload.** Settle the exact argv, GPU count, minimum VRAM,
-   architecture or feature requirements, host class, and a realistic runtime.
+   architecture or feature requirements, disk size, host class, and a realistic runtime.
+   Set `--storage GB` for attached disk (default 50 GB; range 1–10,000 GB).
+   Budget for model weights, dependencies, downloads, and outputs. Pass the
+   same size to `gpu options` and `run` or `serve` so quotes include that disk.
+   This selects capacity for acquisition; it does not resize existing compute
+   or provide persistent storage.
    The default host class is `any`, which includes datacenter and verified
    community-operated hosts. Use `--host datacenter` when the user requests it
    or the source or environment values require datacenter-only handling.
