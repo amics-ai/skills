@@ -86,14 +86,54 @@ lifecycle rules.
    6000 Blackwell` becomes `RTXPRO6000Blackwell`). Do this before the first
    `amics run`; do not submit the display label and retry after validation.
 
-3. **Get the envelope approved.** Ask for an explicit maximum hourly price,
+3. **Inspect readiness before spending.** Trace the exact entry point through
+   its imports, optional features, configuration, and setup commands. Compare
+   those requirements with the dependency manifest, lockfile, Python version,
+   system packages, and GPU requirements for the remote target. Local work is
+   source and configuration inspection, plus checks that the local platform
+   supports without installing the workload's runtime. Use the project's
+   package manager to resolve for the remote OS and architecture where
+   supported. Running the workload locally is not a prerequisite: a MacBook
+   needs neither NVIDIA hardware nor CUDA nor locally importable GPU packages.
+   Classify checks requiring the target runtime or hardware as remote-only,
+   rather than treating their absence locally as a blocker.
+   Check that the entry point, manifests, local dependencies, and required
+   configuration survive the snapshot rules in the GPU execution reference.
+   Confirm required environment values are present by name without printing
+   them, and identify how remote data and model weights will be accessed.
+   Prepare the project's smoke command, or the smallest bounded check of the
+   actual workload, for remote execution in step 5. Report **passed**
+   (inspection evidence or command and result), **blocked**
+   (concrete failure), and **remote-only** (check deferred to the GPU).
+   This step is complete when feasible local checks pass, known blockers are
+   fixed in the local source or dependency declarations, and each remote-only
+   check has a bounded execution plan. Local success is not GPU verification.
+
+4. **Get the envelope approved.** Ask for an explicit maximum hourly price,
    maximum runtime, and host class, plus a warm-lease duration when the work is
    iterative. This step is done only when the user or a standing project policy
    fixes every applicable field. State the maximum exposure: hourly ceiling
    multiplied by command runtime plus warm duration. A request to see what is
    available carries no approval to acquire.
 
-4. **Run within the envelope.** `--yes` is the **receipt** for approval that already
+5. **Smoke-test new or changed workloads.** Remote setup and checks are paid;
+   include them in the approved runtime and lease window. In the environment
+   that will execute the workload, check installed dependency consistency,
+   import the packages used by the selected code path, and execute one
+   representative unit: for training, load a sample and run a forward/backward
+   step; for inference, load the model and generate a small output. Exercise
+   required native extensions and precision modes. GPU detection alone does
+   not complete this step; require successful execution and valid output.
+   Gate the full command on smoke-test success in the same invocation where
+   practical. For separate runs, follow the iteration-loop reference to reuse
+   the approved warm compute and reproduce the tested dependency versions.
+   For `serve`, validate startup in its own environment and send a small real
+   request after readiness before sending full traffic; `serve` cannot reuse
+   warm compute. On failure, inspect retained output, fix the local source or
+   setup, and rerun the affected checks within the envelope. Revalidate after
+   relevant code, dependency, model, runtime, or GPU changes.
+
+6. **Run within the envelope.** `--yes` is the **receipt** for approval that already
    happened; it never manufactures approval.
 
    ```bash
@@ -111,7 +151,7 @@ lifecycle rules.
    retain its `compute_id`, and pass `--compute COMPUTE_ID` on retries. Never
    reacquire while that approved lease remains usable.
 
-5. **Read the outcome.** Default output streams the remote process's raw
+7. **Read the outcome.** Default output streams the remote process's raw
    stdout/stderr and exits with the remote exit code. Interpret the CLI's exit
    status before deciding anything:
 
@@ -129,7 +169,7 @@ lifecycle rules.
    whether the result is a remote process outcome or a reserved CLI outcome.
    Without a run ID, treat the reserved CLI meanings above as authoritative.
 
-6. **On interruption, reconnect — never resubmit.** A second `amics run` buys a
+8. **On interruption, reconnect — never resubmit.** A second `amics run` buys a
    second machine and may execute the command twice. Reattach with
    `amics runs logs RUN_ID --follow` and inspect with `amics runs get RUN_ID`.
 
