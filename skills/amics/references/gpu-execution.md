@@ -191,6 +191,21 @@ amics compute stop COMPUTE_ID
 Prints only `{"id":…,"status":…}`. Retries a transient state-change conflict up
 to five times. After compute stops, its project directory and cache are deleted.
 
+## `amics compute upload`
+
+```bash
+amics compute upload COMPUTE_ID LOCAL_FILE --to /absolute/destination/path \
+  [--overwrite] [--json]
+```
+
+Uploads one local regular file to the active source or workspace while its
+command continues. The destination parent must already exist. `--overwrite`
+replaces an existing file; `--json` prints only the completion object, while
+human progress goes to stderr. Ctrl-C cancels the upload session without
+stopping compute and exits `130`.
+The control plane and runtime must be updated before compute starts; an
+existing running lease cannot gain uploads in place.
+
 ## Exit codes
 
 | Code | Meaning |
