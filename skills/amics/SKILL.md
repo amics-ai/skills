@@ -101,6 +101,17 @@ lifecycle rules.
    configuration survive the snapshot rules in the GPU execution reference.
    Confirm required environment values are present by name without printing
    them, and identify how remote data and model weights will be accessed.
+   **Parallelize independent asset downloads.** When preparing setup for any
+   workload, download independent models, datasets, and other files concurrently,
+   starting with four transfers. Prefer the downloader's existing concurrency
+   support; for direct HTTP files, curl supports `--parallel --parallel-max 4`.
+   Keep dependency-ordered installation steps sequential and account for nested
+   downloader concurrency. Preserve authenticated access, bounded retries, and
+   a nonzero setup exit if any required download fails. Download to temporary
+   paths, validate expected checksums when available, then rename completed files
+   into place; reuse only verified cached files. Wait for every required asset
+   before starting the workload. Lower concurrency if rate limits or disk/network
+   contention appear; measure setup time before increasing it.
    Prepare the project's smoke command, or the smallest bounded check of the
    actual workload, for remote execution in step 5. Report **passed**
    (inspection evidence or command and result), **blocked**
